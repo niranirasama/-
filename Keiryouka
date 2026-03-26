@@ -1,0 +1,95 @@
+-- 初期ロード
+if not game:IsLoaded() then game.Loaded:Wait() end
+
+local runService = game:GetService("RunService")
+local lighting = game:GetService("Lighting")
+local player = game.Players.LocalPlayer
+
+-- =========================
+-- 🔥 FPS表示（右上）
+-- =========================
+
+local gui = Instance.new("ScreenGui", game.CoreGui)
+
+local fpsLabel = Instance.new("TextLabel", gui)
+fpsLabel.Size = UDim2.new(0,100,0,30)
+fpsLabel.Position = UDim2.new(1,-110,0,10) -- 右上
+fpsLabel.BackgroundTransparency = 1
+fpsLabel.TextColor3 = Color3.new(1,1,1)
+fpsLabel.TextStrokeTransparency = 0
+fpsLabel.Text = "FPS: 0"
+fpsLabel.Font = Enum.Font.SourceSansBold
+fpsLabel.TextScaled = true
+
+local frames = 0
+local lastTime = tick()
+
+runService.RenderStepped:Connect(function()
+    frames += 1
+    if tick() - lastTime >= 1 then
+        fpsLabel.Text = "FPS: "..frames
+        frames = 0
+        lastTime = tick()
+    end
+end)
+
+-- =========================
+-- 🔥 超軽量化（ガチ版）
+-- =========================
+
+-- 描画最低
+pcall(function()
+    settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+end)
+
+-- Lighting削除
+lighting.GlobalShadows = false
+lighting.FogEnd = 9e9
+lighting.Brightness = 0
+
+for _,v in pairs(lighting:GetChildren()) do
+    if v:IsA("PostEffect") then
+        v.Enabled = false
+    end
+end
+
+-- Workspace削除系
+for _,v in pairs(workspace:GetDescendants()) do
+    
+    -- テクスチャ完全削除
+    if v:IsA("Decal") or v:IsA("Texture") then
+        v:Destroy()
+    end
+
+    -- エフェクト削除
+    if v:IsA("ParticleEmitter") or v:IsA("Trail") or v:IsA("Explosion") then
+        v:Destroy()
+    end
+
+    -- ライト削除
+    if v:IsA("PointLight") or v:IsA("SpotLight") or v:IsA("SurfaceLight") then
+        v:Destroy()
+    end
+
+    -- パーツ軽量化
+    if v:IsA("BasePart") then
+        v.Material = Enum.Material.SmoothPlastic
+        v.Reflectance = 0
+        v.CastShadow = false
+    end
+end
+
+-- 水削除レベル
+pcall(function()
+    workspace.Terrain.WaterWaveSize = 0
+    workspace.Terrain.WaterWaveSpeed = 0
+    workspace.Terrain.WaterReflectance = 0
+    workspace.Terrain.WaterTransparency = 1
+end)
+
+-- 🔥 新しく出る重いものも削除
+workspace.DescendantAdded:Connect(function(v)
+    if v:IsA("ParticleEmitter") or v:IsA("Trail") or v:IsA("Explosion") then
+        v:Destroy()
+    end
+end)
